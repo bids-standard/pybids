@@ -1,7 +1,9 @@
 """Database-related functionality."""
 
+import os.path
 import re
 import sqlite3
+from contextlib import closing
 from functools import lru_cache
 
 import sqlalchemy as sa
@@ -111,7 +113,7 @@ class ConnectionManager:  # noqa: D101
         self.session.add_all(config)
         self.session.commit()
 
-    def save_database(self, database_path, replace_connection=True):
+    def save_database(self, database_path, replace_connection=True, *, overwrite=False):
         """Save the current index as a SQLite3 DB at the specified location.
 
         Note: This is only necessary if a database_path was not specified
@@ -128,17 +130,40 @@ class ConnectionManager:  # noqa: D101
         replace_connection : bool, optional
             If True, returns a new ConnectionManager that points to the newly
             created database. If False, returns the current instance.
+        overwrite : bool, optional
+            If True, replace an existing index at the destination. Saving to
+            the active database is a no-op. Defaults to False.
+
+        Raises
+        ------
+        FileExistsError
+            If the destination already exists and overwrite is False.
 
         """
         database_file = get_database_file(database_path)
-        new_db = sqlite3.connect(str(database_file))
-        old_db = self.engine.connect().connection
+        created = False
+        try:
+            # Claim a new destination without racing another non-overwriting save.
+            database_file.open('xb').close()
+            created = True
+        except FileExistsError:
+            if not overwrite:
+                raise
+            if self.database_file is not None and os.path.samefile(
+                self.database_file, database_file
+            ):
+                return self
 
-        with new_db:
-            for line in old_db.iterdump():
-                if line not in ('BEGIN;', 'COMMIT;'):
-                    new_db.execute(line)
-            new_db.commit()
+        try:
+            with (
+                closing(self.engine.raw_connection()) as old_db,
+                closing(sqlite3.connect(str(database_file))) as new_db,
+            ):
+                old_db.backup(new_db)
+        except Exception:
+            if created:
+                database_file.unlink(missing_ok=True)
+            raise
 
         if replace_connection:
             return ConnectionManager(database_path, init_args=self.layout_info)

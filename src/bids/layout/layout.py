@@ -372,7 +372,7 @@ class BIDSLayout:
         """
         return cls(database_path=database_path)
 
-    def save(self, database_path, replace_connection=True):
+    def save(self, database_path, replace_connection=True, *, overwrite=False):
         """Save the current index as a SQLite3 DB at the specified location.
 
         Note: This is only necessary if a database_path was not specified
@@ -394,17 +394,25 @@ class BIDSLayout:
             will continue to be used, and any subsequent changes will not
             be reflected in the new file unless save() is explicitly called
             again.
+        overwrite : bool, optional
+            If True, replace existing indexes, including those of derivatives.
+            Saving an index to its active database is a no-op. Defaults to False.
+
+        Raises
+        ------
+        FileExistsError
+            If the destination already exists and overwrite is False.
 
         """
         database_path = Path(database_path)
 
         self.connection_manager = self.connection_manager.save_database(
-            database_path, replace_connection
+            database_path, replace_connection, overwrite=overwrite
         )
 
         # Recursively save children
         for pipeline_name, der in self.derivatives.items():
-            der.save(database_path / pipeline_name)
+            der.save(database_path / pipeline_name, overwrite=overwrite)
 
     def get_entities(self, scope='all', metadata=None):
         """Get entities for all layouts in the specified scope.
