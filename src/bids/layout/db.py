@@ -138,8 +138,12 @@ class ConnectionManager:  # noqa: D101
         ------
         FileExistsError
             If the destination already exists and overwrite is False.
+        FileNotFoundError
+            If the active database file is missing.
 
         """
+        if self.database_file is not None and not self.database_file.is_file():
+            raise FileNotFoundError(f'Source database does not exist: {self.database_file}')
         database_file = get_database_file(database_path)
         created = False
         try:
@@ -155,8 +159,14 @@ class ConnectionManager:  # noqa: D101
                 return self
 
         try:
+            # A file-backed source must never be recreated if it disappears during a save.
+            source = (
+                self.engine.raw_connection()
+                if self.database_file is None
+                else sqlite3.connect(f'{self.database_file.resolve().as_uri()}?mode=ro', uri=True)
+            )
             with (
-                closing(self.engine.raw_connection()) as old_db,
+                closing(source) as old_db,
                 closing(sqlite3.connect(str(database_file))) as new_db,
             ):
                 old_db.backup(new_db)

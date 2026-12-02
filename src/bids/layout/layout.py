@@ -402,6 +402,8 @@ class BIDSLayout:
         ------
         FileExistsError
             If the destination already exists and overwrite is False.
+        FileNotFoundError
+            If the active database file is missing.
 
         """
         database_path = Path(database_path)
