@@ -38,6 +38,48 @@ the file tree. By default, defined BIDS entities include things like "subject",
 
         >>> BIDSLayout(bids_dir, ignore=[re.compile(r"(sub-(?!25)\d*/)")])
 
+Custom layout configurations
+----------------------------
+
+``config`` selects the configuration files for the whole layout. It accepts
+built-in names such as ``"bids"`` and paths to JSON files. Include ``"bids"``
+explicitly when adding a custom file to the default entities.
+
+For example, save the following as ``project.json``:
+
+.. code-block:: json
+
+    {
+      "name": "project",
+      "entities": [
+        {"name": "run_label", "pattern": "[_/]job-([a-z]+)"}
+      ],
+      "default_path_patterns": [
+        "sub-{subject}/anat/sub-{subject}_job-{run_label}_T1w.nii.gz"
+      ]
+    }
+
+The first capture group of the regular expression becomes the entity value.
+The optional path pattern provides a template for ``build_path``. With a dataset
+containing ``sub-01/anat/sub-01_job-demo_T1w.nii.gz``, the new entity can be
+queried as follows:
+
+.. code-block:: python
+
+    from bids import BIDSLayout
+
+    layout = BIDSLayout("dataset", config=["bids", "project.json"], validate=False)
+    files = layout.get(subject="01", run_label="demo", return_type="filename")
+
+``validate=False`` allows this example to index a filename with a nonstandard
+entity. It does not make that filename conform to BIDS.
+
+For directory-specific rules, put the additional JSON file in the directory
+as ``layout_config.json``. The indexer adds those rules for that directory and
+its descendants. Set ``config_filename`` on :obj:`bids.layout.BIDSLayoutIndexer`
+to look for a different filename. Use distinct entity names in custom files
+added to the built-in configuration rather than relying on overrides.
+
 .. _querying_datasets:
 
 Querying datasets
