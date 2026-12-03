@@ -760,8 +760,8 @@ class BIDSLayout:
         **filters : dict
             Keyword arguments matching entities indexed by this layout.
             PyBIDS also indexes filename components such as ``suffix`` and
-            ``extension``, so ``layout.get(suffix="physio")`` returns
-            physiological recording files and their sidecars. Use
+            ``extension``, so ``layout.get(suffix="physio")`` returns files
+            with the ``_physio`` suffix, including matching JSON sidecars. Use
             ``layout.get(subject="0[12]", regex_search=True)`` to match
             subject labels using a regular expression. In addition to
             ordinary data types, the following enums are defined (in the
