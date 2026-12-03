@@ -208,7 +208,8 @@ class BIDSLayout:
                 derivatives = root / 'derivatives'
             derivative_config = listify(config)
             if derivative_config and 'bids' in derivative_config and 'derivatives' not in derivative_config:
-                derivative_config = [*derivative_config, 'derivatives']
+                derivative_config = list(derivative_config)
+                derivative_config.insert(derivative_config.index('bids') + 1, 'derivatives')
             self.add_derivatives(
                 derivatives,
                 parent_database_path=database_path,
