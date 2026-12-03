@@ -79,6 +79,8 @@ class BIDSLayout:
         Optional name(s) of configuration file(s) to use.
         By default (None), uses 'bids'. Can also be 'bids-schema' to use
         the official BIDS schema instead of JSON config files.
+        Derivatives indexed by this constructor inherit these configurations.
+        When 'bids' is used, 'derivatives' is also included for derivative layouts.
     sources : :obj:`bids.layout.BIDSLayout` or list or None, optional
         Optional BIDSLayout(s) from which the current BIDSLayout is derived.
     config_filename : str
@@ -204,13 +206,16 @@ class BIDSLayout:
         if derivatives:
             if derivatives is True:
                 derivatives = root / 'derivatives'
+            derivative_config = listify(config)
+            if derivative_config and 'bids' in derivative_config and 'derivatives' not in derivative_config:
+                derivative_config = [*derivative_config, 'derivatives']
             self.add_derivatives(
                 derivatives,
                 parent_database_path=database_path,
                 validate=validate,
                 derivatives=None,
                 sources=self,
-                config=None,
+                config=derivative_config,
                 regex_search=regex_search,
                 reset_database=reset_database,
                 indexer=indexer,
