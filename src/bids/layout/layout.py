@@ -757,11 +757,13 @@ class BIDSLayout:
                     passed them as arguments in the first place).
                 'allow': Include the invalid filters in the query, resulting
                     in no results being returned.
-        filters : dict
-            Any optional key/values to filter the entities on.
-            Keys are entity names, values are regexes to filter on. For
-            example, passing filters={'subject': 'sub-[12]'} would return
-            only files that match the first two subjects. In addition to
+        **filters : dict
+            Keyword arguments matching entities indexed by this layout.
+            PyBIDS also indexes filename components such as ``suffix`` and
+            ``extension``, so ``layout.get(suffix="physio")`` returns
+            physiological recording files and their sidecars. Use
+            ``layout.get(subject="0[12]", regex_search=True)`` to match
+            subject labels using a regular expression. In addition to
             ordinary data types, the following enums are defined (in the
             Query class):
                 * Query.NONE: The named entity must not be defined.
