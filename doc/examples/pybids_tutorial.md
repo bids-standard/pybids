@@ -83,6 +83,9 @@ from bids.layout import Query
 # BOLD filenames with an explicit run index
 layout.get(subject='01', suffix='bold', extension='.nii.gz', run=Query.ANY, return_type='filename')
 
+```
+
+```{code-cell} ipython3
 # BOLD filenames with no run index
 layout.get(subject='01', suffix='bold', extension='.nii.gz', run=Query.NONE, return_type='filename')
 ```

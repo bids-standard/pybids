@@ -16,6 +16,7 @@ API Reference
    bids.layout.BIDSJSONFile
    bids.layout.Config
    bids.layout.Entity
+   bids.layout.Query
    bids.layout.Tag
    bids.layout.parse_file_entities
    bids.layout.add_config_paths

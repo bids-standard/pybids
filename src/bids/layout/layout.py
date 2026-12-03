@@ -1570,7 +1570,12 @@ class BIDSLayout:
 
 
 class Query(enum.Enum):
-    """Enums for use with BIDSLayout.get()."""
+    """Filter for the presence of an entity in :meth:`BIDSLayout.get`.
+
+    ``NONE`` requires the entity to be absent. ``ANY`` (also available as
+    ``REQUIRED``) requires the entity to be present with any value.
+    ``OPTIONAL`` accepts files whether or not the entity is present.
+    """
 
     NONE = 1  # Entity must not be present
     REQUIRED = ANY = 2  # Entity must be defined, but with an arbitrary value
