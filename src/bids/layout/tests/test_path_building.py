@@ -1,5 +1,6 @@
 """Tests of path-building functionality."""
 
+import json
 from os.path import join
 from pathlib import Path
 
@@ -34,6 +35,34 @@ def test_bold_construction(layout):
     assert layout.build_path(ents, absolute_paths=True) == str(absolute)
     # layout fixture created with `absolute_paths=True`, defaulting to absolute
     assert layout.build_path(ents) == str(absolute)
+
+
+@pytest.mark.parametrize('extension', ['.tsv', '.json'])
+def test_functional_derivative_timeseries(tmp_path, extension):
+    (tmp_path / 'dataset_description.json').write_text(
+        json.dumps(
+            {
+                'Name': 'test',
+                'BIDSVersion': '1.10.0',
+                'DatasetType': 'derivative',
+                'GeneratedBy': [{'Name': 'test'}],
+            }
+        )
+    )
+    layout = BIDSLayout(tmp_path, is_derivative=True, validate=False)
+    entities = {
+        'subject': '01',
+        'session': '02',
+        'datatype': 'func',
+        'task': 'rest',
+        'run': 1,
+        'desc': 'confounds',
+        'suffix': 'timeseries',
+        'extension': extension,
+    }
+    path = layout.build_path(entities, strict=True, absolute_paths=False, validate=False)
+    expected = f'sub-01/ses-02/func/sub-01_ses-02_task-rest_run-1_desc-confounds_timeseries{extension}'
+    assert path == expected
 
 
 def test_invalid_file_construction(layout):
