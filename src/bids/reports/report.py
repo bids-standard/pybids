@@ -37,8 +37,8 @@ class BIDSReport:
     active development, and as such should be used with caution.
     Please remember to verify any generated report before putting it to use.
 
-    Additionally, only MRI datatypes (func, anat, fmap, and dwi) are currently
-    supported.
+    Reports support functional, anatomical, field-map, diffusion,
+    arterial spin labeling, PET, and magnetic resonance spectroscopy data.
 
     """
 
