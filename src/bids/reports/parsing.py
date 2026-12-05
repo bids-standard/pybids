@@ -283,14 +283,16 @@ def _describe_modality(files, modality, description):
         fields = []
         for key, label, unit in _ACQUISITION_FIELDS[modality]:
             value = metadata.get(key)
-            if value is None or value == 'n/a':
+            if value is None or value in ('', 'n/a', []):
                 continue
             if isinstance(value, bool):
                 value = 'yes' if value else 'no'
             elif isinstance(value, list):
                 value = ', '.join(map(str, value))
             if key == 'InjectedRadioactivity':
-                unit = metadata.get('InjectedRadioactivityUnits', '')
+                unit = metadata.get('InjectedRadioactivityUnits')
+                if unit is None or unit == 'n/a':
+                    unit = ''
             fields.append(f'{label}: {value} {unit}'.rstrip())
         details = ', '.join(fields)
         paragraph = f'{description} data were acquired'
@@ -381,13 +383,15 @@ def _parse_files(layout, data_files, sub, config, *, stacklevel=3):
 
     description_list = []
     # Use MRI metadata when present, including in datasets that also contain PET.
+    mri_datatypes = {'func', 'anat', 'dwi', 'fmap', 'perf', 'mrs'}
     mri_file = next(
-        (group[0] for group in data_files if group[0].entities['datatype'] != 'pet'), None
+        (group[0] for group in data_files if group[0].entities['datatype'] in mri_datatypes),
+        None,
     )
-    if mri_file is None:
-        description_list.append('PET data were acquired.')
-    else:
+    if mri_file is not None:
         description_list.append(general_acquisition_info(mri_file.get_metadata()))
+    else:
+        description_list.append('Data were acquired.')
 
     for group in data_files:
         if group[0].entities['datatype'] == 'func':
