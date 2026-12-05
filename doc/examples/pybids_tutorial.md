@@ -250,6 +250,27 @@ The following call returns the filenames of all derivatives files.
 layout2.get(scope='derivatives', return_type='file')
 ```
 
+#### Indexing a derivative of another derivative
+
+Suppose a source reconstruction pipeline named `dSPM` has its own downstream
+`PLI` dataset under `derivatives/dSPM/derivatives/PLI/`. Each pipeline needs its
+own derivative `dataset_description.json`. After constructing `layout2`
+above, add the downstream pipeline to its direct parent:
+
+```python
+from pathlib import Path
+
+dspm = layout2.derivatives["derivatives/dSPM"]
+dspm.add_derivatives(Path(dspm.root) / "derivatives" / "PLI")
+pli = dspm.derivatives["PLI"]
+pli.get(scope="self", return_type="file")
+```
+
+The `derivatives=True` constructor option adds the immediate derivative
+datasets. Use `add_derivatives()` on each parent layout to index deeper
+levels. Once a downstream layout is indexed, you can also select it by name
+from the root with `layout2.get(scope="PLI", return_type="file")`.
+
 ### Exporting a `BIDSLayout` to a pandas `Dataframe`
 If you want a summary of all the files in your `BIDSLayout`, but don't want to have to iterate `BIDSFile` objects and extract their entities, you can get a nice bird's-eye view of your dataset using the `to_df()` method.
 
