@@ -254,22 +254,32 @@ layout2.get(scope='derivatives', return_type='file')
 
 Suppose a source reconstruction pipeline named `dSPM` has its own downstream
 `PLI` dataset under `derivatives/dSPM/derivatives/PLI/`. Each pipeline needs its
-own derivative `dataset_description.json`. After constructing `layout2`
-above, add the downstream pipeline to its direct parent:
+own derivative `dataset_description.json`. In this example, replace the
+placeholder path with the root of a dataset with that directory structure:
 
 ```python
 from pathlib import Path
 
-dspm = layout2.derivatives["derivatives/dSPM"]
-dspm.add_derivatives(Path(dspm.root) / "derivatives" / "PLI")
-pli = dspm.derivatives["PLI"]
-pli.get(scope="self", return_type="file")
+from bids import BIDSLayout
+
+root = Path('/path/to/your/bids-dataset')
+layout = BIDSLayout(root, derivatives=True)
+dspm = layout.derivatives['derivatives/dSPM']
+dspm.add_derivatives(Path(dspm.root) / 'derivatives' / 'PLI')
+pli = dspm.derivatives['PLI']
+pli.get(scope='self', return_type='file')
 ```
 
 The `derivatives=True` constructor option adds the immediate derivative
-datasets. Use `add_derivatives()` on each parent layout to index deeper
-levels. Once a downstream layout is indexed, you can also select it by name
-from the root with `layout2.get(scope="PLI", return_type="file")`.
+datasets. When scanning a container such as `derivatives/`, the dictionary
+keys include the container name, such as `derivatives/dSPM`. Adding the
+`PLI` dataset by its explicit path uses its directory name as the key.
+Repeat `add_derivatives()` on each parent layout to index deeper levels.
+
+A root-level search with `layout.get(scope='PLI', return_type='file')`
+matches indexed datasets with that pipeline name. If `MNE` has another
+pipeline named `PLI`, query the specific child layout with `scope='self'`
+to choose one branch.
 
 ### Exporting a `BIDSLayout` to a pandas `Dataframe`
 If you want a summary of all the files in your `BIDSLayout`, but don't want to have to iterate `BIDSFile` objects and extract their entities, you can get a nice bird's-eye view of your dataset using the `to_df()` method.
