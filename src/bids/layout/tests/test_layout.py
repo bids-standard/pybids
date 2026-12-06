@@ -29,6 +29,41 @@ def test_layout_init(layout_7t_trt):
     assert isinstance(layout_7t_trt.files, dict)
 
 
+@pytest.mark.parametrize('config_kind', ['default', 'custom', 'schema'])
+def test_derivative_discovery_inherits_parent_config(tmp_path, config_kind):
+    root = tmp_path / 'raw'
+    raw_path = root / 'sub-01' / 'func'
+    raw_path.mkdir(parents=True)
+    identity = {'Name': 'test dataset', 'BIDSVersion': '1.9.0'}
+    (root / 'dataset_description.json').write_text(json.dumps(identity))
+    (raw_path / 'sub-01_task-rest_bold.nii.gz').touch()
+    derivative_root = root / 'derivatives' / 'pipeline'
+    derivative_dir = derivative_root / 'sub-01' / 'func'
+    derivative_dir.mkdir(parents=True)
+    (derivative_root / 'dataset_description.json').write_text(
+        json.dumps({**identity, 'DatasetType': 'derivative', 'GeneratedBy': [{'Name': 'pipeline'}]})
+    )
+    derivative = derivative_dir / 'sub-01_task-rest_desc-clean_algo-tensor_bold.nii.gz'
+    derivative.touch()
+
+    config = None
+    if config_kind == 'custom':
+        custom = tmp_path / 'custom.json'
+        custom.write_text(json.dumps({
+            'name': 'custom', 'entities': [{'name': 'algorithm', 'pattern': r'algo-([A-Za-z0-9]+)'}],
+        }))
+        config = ['bids', custom]
+    elif config_kind == 'schema':
+        config = 'bids-schema'
+
+    layout = BIDSLayout(root, derivatives=True, validate=False, config=config)
+    description_entity = 'description' if config_kind == 'schema' else 'desc'
+    assert layout.get(scope='derivatives', return_type='file', **{description_entity: 'clean'}) == [str(derivative)]
+    assert len(layout.get(scope='raw', suffix='bold')) == 1
+    if config_kind == 'custom':
+        assert layout.get(scope='derivatives', algorithm='tensor', return_type='file') == [str(derivative)]
+
+
 def test_entities_are_parsed_below_dataset_root(tmp_path):
     root = tmp_path / 'sub-wrong' / 'motion' / 'BIDS'
     func = root / 'sub-001' / 'func'
