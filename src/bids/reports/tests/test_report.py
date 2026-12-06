@@ -1,6 +1,12 @@
 """Tests for bids.reports.report."""
+import json
 from collections import Counter
 
+import nibabel as nib
+import numpy as np
+import pytest
+
+from bids import BIDSLayout
 from bids.reports import BIDSReport
 
 
@@ -57,3 +63,46 @@ def test_report_dict_config(testlayout, testconfig):
     report = BIDSReport(testlayout, config=testconfig)
     descriptions = report.generate()
     assert isinstance(descriptions, Counter)
+
+
+
+@pytest.mark.parametrize(
+    ('datatype', 'suffix', 'metadata', 'expected'),
+    [
+        ('perf', 'asl', {'PostLabelingDelay': [1.2, 1.8], 'BackgroundSuppression': False},
+         ('post-labeling delay: 1.2, 1.8 s', 'background suppression: no')),
+        ('pet', 'pet', {'TracerName': 'FDG', 'InjectedRadioactivity': 130,
+                        'InjectedRadioactivityUnits': 'MBq', 'ModeOfAdministration': 'bolus'},
+         ('tracer: FDG', 'injected radioactivity: 130 MBq', 'mode of administration: bolus')),
+        ('mrs', 'svs', {'EchoTime': 0.03, 'SpectrometerFrequency': [127.8],
+                        'WaterSuppressed': True},
+         ('echo time: 0.03 s', 'spectrometer frequency: 127.8 MHz', 'water suppression: yes')),
+    ],
+)
+def test_report_from_modality_specific_metadata(tmp_path, datatype, suffix, metadata, expected):
+    (tmp_path / 'dataset_description.json').write_text(
+        json.dumps({'Name': 'test', 'BIDSVersion': '1.10.0'})
+    )
+    directory = tmp_path / 'sub-01' / datatype
+    directory.mkdir(parents=True)
+    prefix = directory / f'sub-01_{suffix}'
+    image = nib.Nifti1Image(np.zeros((2, 2, 2, 3), dtype=np.uint8), np.eye(4))
+    image.to_filename(prefix.with_suffix('.nii.gz'))
+    prefix.with_suffix('.json').write_text(json.dumps(metadata))
+    if datatype == 'pet':
+        eeg = tmp_path / 'sub-01' / 'eeg'
+        eeg.mkdir()
+        (eeg / 'sub-01_task-rest_eeg.edf').touch()
+
+    layout = BIDSLayout(tmp_path, validate=False)
+    files = layout.get(extension=['.nii.gz', '.edf'])
+    if datatype == 'pet':
+        with pytest.warns(UserWarning, match='eeg not yet supported'):
+            report = BIDSReport(layout).generate_from_files(files)
+    else:
+        report = BIDSReport(layout).generate_from_files(files)
+
+    description = report.most_common()[0][0]
+    assert all(value in description for value in expected)
+    if datatype == 'pet':
+        assert 'MRI scanner' not in description

@@ -255,6 +255,55 @@ def fmap_info(layout, files, config):
     return desc
 
 
+_ACQUISITION_FIELDS = {
+    'asl': (
+        ('ArterialSpinLabelingType', 'labeling type', ''),
+        ('LabelingDuration', 'labeling duration', 's'),
+        ('PostLabelingDelay', 'post-labeling delay', 's'),
+        ('BackgroundSuppression', 'background suppression', ''),
+    ),
+    'pet': (
+        ('TracerName', 'tracer', ''),
+        ('InjectedRadioactivity', 'injected radioactivity', ''),
+        ('ModeOfAdministration', 'mode of administration', ''),
+    ),
+    'mrs': (
+        ('SpectrometerFrequency', 'spectrometer frequency', 'MHz'),
+        ('EchoTime', 'echo time', 's'),
+        ('WaterSuppressed', 'water suppression', ''),
+    ),
+}
+
+
+def _describe_modality(files, modality, description):
+    """Describe each distinct set of reported acquisition parameters."""
+    protocols = []
+    for file in files:
+        metadata = file.get_metadata()
+        fields = []
+        for key, label, unit in _ACQUISITION_FIELDS[modality]:
+            value = metadata.get(key)
+            if value is None or value in ('', 'n/a', []):
+                continue
+            if isinstance(value, bool):
+                value = 'yes' if value else 'no'
+            elif isinstance(value, list):
+                value = ', '.join(map(str, value))
+            if key == 'InjectedRadioactivity':
+                unit = metadata.get('InjectedRadioactivityUnits')
+                if unit is None or unit == 'n/a':
+                    unit = ''
+            fields.append(f'{label}: {value} {unit}'.rstrip())
+        details = ', '.join(fields)
+        paragraph = f'{description} data were acquired'
+        if details:
+            paragraph += f' ({details})'
+        paragraph += '.'
+        if paragraph not in protocols:
+            protocols.append(paragraph)
+    return ' '.join(protocols)
+
+
 def general_acquisition_info(metadata):
     """General sentence on data acquisition.
 
@@ -333,8 +382,16 @@ def _parse_files(layout, data_files, sub, config, *, stacklevel=3):
     data_files = collect_associated_files(layout, data_files, extra_entities=['run'])
 
     description_list = []
-    # Assume all data have same basic info
-    description_list.append(general_acquisition_info(data_files[0][0].get_metadata()))
+    # Use MRI metadata when present, including in datasets that also contain PET.
+    mri_datatypes = {'func', 'anat', 'dwi', 'fmap', 'perf', 'mrs'}
+    mri_file = next(
+        (group[0] for group in data_files if group[0].entities['datatype'] in mri_datatypes),
+        None,
+    )
+    if mri_file is not None:
+        description_list.append(general_acquisition_info(mri_file.get_metadata()))
+    else:
+        description_list.append('Data were acquired.')
 
     for group in data_files:
         if group[0].entities['datatype'] == 'func':
@@ -352,6 +409,17 @@ def _parse_files(layout, data_files, sub, config, *, stacklevel=3):
             'suffix'
         ] == 'phasediff':
             group_description = fmap_info(layout, group, config)
+
+        elif group[0].entities['datatype'] == 'perf' and group[0].entities['suffix'] == 'asl':
+            group_description = _describe_modality(group, 'asl', 'Arterial spin labeling')
+
+        elif group[0].entities['datatype'] == 'pet' and group[0].entities['suffix'] == 'pet':
+            group_description = _describe_modality(group, 'pet', 'Positron emission tomography')
+
+        elif group[0].entities['datatype'] == 'mrs' and group[0].entities['suffix'] in (
+            'svs', 'mrsi', 'unloc'
+        ):
+            group_description = _describe_modality(group, 'mrs', 'Magnetic resonance spectroscopy')
 
         elif group[0].entities['datatype'] in ['eeg', 'meg', 'beh', 'perf']:
             warnings.warn(
