@@ -73,6 +73,23 @@ If you're wondering what entities you can pass in as filtering arguments, the an
 
 New entities are continually being defined as the spec grows, and in principle (though not always in practice), PyBIDS should be aware of all entities that are defined in the BIDS specification.
 
+Use `Query.ANY` to require an entity with any value and `Query.NONE` to require
+that the entity be absent. For example, to distinguish BOLD files with and
+without a `run-` entity:
+
+```{code-cell} ipython3
+from bids.layout import Query
+
+# BOLD filenames with an explicit run index
+layout.get(subject='01', suffix='bold', extension='.nii.gz', run=Query.ANY, return_type='filename')
+
+```
+
+```{code-cell} ipython3
+# BOLD filenames with no run index
+layout.get(subject='01', suffix='bold', extension='.nii.gz', run=Query.NONE, return_type='filename')
+```
+
 ### Filtering by metadata
 All of the entities listed above are found in the names of BIDS files. But sometimes we want to search for files based not just on their names, but also based on metadata defined (per the BIDS spec) in JSON files. Fortunately for us, when we initialize a `BIDSLayout`, all metadata files associated with BIDS files are automatically indexed. This means we can pass any key that occurs in any JSON file in our project as an argument to `.get()`. We can combine these with any number of core BIDS entities (like `subject`, `run`, etc.).
 
