@@ -321,10 +321,16 @@ def _sample_condition(exp_condition, frame_times, oversampling=50, min_onset=-24
     # Set up the regressor timecourse
     tmax = len(hr_frame_times)
     regressor = np.zeros_like(hr_frame_times).astype(float)
-    t_onset = np.minimum(np.searchsorted(hr_frame_times, onsets), tmax - 1)
+    # Event boundaries intended to land on a sample can differ from the grid by
+    # floating-point rounding. Treat values within a small fraction of one grid
+    # step as coincident so they do not shift to the next sample.
+    tolerance = 1e-6 * (hr_frame_times[1] - hr_frame_times[0])
+    t_onset = np.minimum(np.searchsorted(hr_frame_times, onsets - tolerance), tmax - 1)
     for t, v in zip(t_onset, values):  # noqa: B905
         regressor[t] += v
-    t_offset = np.minimum(np.searchsorted(hr_frame_times, onsets + durations), tmax - 1)
+    t_offset = np.minimum(
+        np.searchsorted(hr_frame_times, onsets + durations - tolerance), tmax - 1
+    )
 
     # Handle the case where duration is 0 by offsetting at t + 1
     for i, t in enumerate(t_offset):
