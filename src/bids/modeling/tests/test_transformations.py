@@ -141,6 +141,25 @@ def test_convolve_impulse():
     transform.Convolve(coll, 'var_dense', output='var_dense_hrf')
 
 
+def test_convolve_constant_dense_variable():
+    n_volumes = 504
+    tr = 0.91
+    sampling_rate = 1 / tr
+    var = DenseRunVariable(
+        name='constant',
+        values=np.ones(n_volumes),
+        run_info=RunInfo({}, n_volumes * tr, tr, 'dummy.nii.gz', n_volumes),
+        source='regressors',
+        sampling_rate=sampling_rate,
+    )
+    coll = BIDSRunVariableCollection([var], sampling_rate=sampling_rate)
+
+    transform.Convolve(coll, 'constant', model='spm')
+
+    convolved = coll['constant'].values.squeeze()
+    np.testing.assert_allclose(convolved[40:], 1.0, atol=1e-8)
+
+
 def test_rename(collection):
     dense_rt = collection.variables['RT'].to_dense(collection.sampling_rate)
     assert len(dense_rt.values) == math.ceil(
