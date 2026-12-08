@@ -2,7 +2,6 @@
 
 import logging
 import math
-import os
 import os.path as op
 
 import nibabel as nib
@@ -306,7 +305,7 @@ def describe_sequence(metadata: dict, config: dict):
     seqs = [config['seq'].get(seq, seq) for seq in seq_abbrs]
     seqs = list_to_str(seqs)
     if seq_abbrs[0]:
-        seqs += f' ({os.path.sep.join(seq_abbrs)})'
+        seqs += f' ({"/".join(seq_abbrs)})'
 
     variants = [
         config['seqvar'].get(var, var) for var in metadata.get('SequenceVariant', '').split('_')
