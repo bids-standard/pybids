@@ -397,10 +397,13 @@ class BIDSLayoutIndexer:
                 # Get JSON payloads. Several sidecars in one directory can
                 # apply to the same data file, for instance when a run
                 # without an echo entity sits beside the echo-wise sidecars
-                # of a multi-echo run. Within a directory the more specific
-                # sidecar, the one matching more of the data file's
-                # entities, must win, so order this directory's matches by
-                # decreasing specificity before adding them to the stack.
+                # of a multi-echo run. Rule 4 of the Inheritance Principle
+                # forbids this (one applicable metadata file per directory
+                # level), so the spec defines no precedence here. As a
+                # deterministic fallback, let the more specific sidecar, the
+                # one matching more of the data file's entities, win: order
+                # this directory's matches by decreasing specificity before
+                # adding them to the stack.
                 dir_payloads = []
                 json_data = file_data.get(json_key, {}).get(dirname, [])
                 for js_ents, js_md, js_path in json_data:
