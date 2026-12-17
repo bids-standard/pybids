@@ -10,7 +10,7 @@ from sqlalchemy.orm import sessionmaker
 
 from bids import BIDSLayout
 from bids.layout.models import Base, BIDSFile, Entity, Tag
-from bids.layout.writing import _PATTERN_FIND, build_path
+from bids.layout.writing import _PATTERN_FIND, build_path, write_to_file
 from bids.tests import get_test_data_path
 
 
@@ -203,6 +203,21 @@ sub-{subject}[/ses-{session}]/anat/sub-{subject}[_ses-{session}][_acq-{acquisiti
         assert build_path(entities, pats, True)
         entities = {'subject': 1, 'task': 'A', 'age': 22}
         assert not build_path(entities, pats, True)
+
+    @pytest.mark.parametrize(
+        ('stem', 'extension'),
+        [('sub-01_dwi', '.nii.gz'), ('sub-01_task-rest_events', '.tsv')],
+    )
+    def test_append_preserves_stem(self, tmp_path, stem, extension):
+        target = tmp_path / f'{stem}{extension}'
+        target.write_text('original')
+
+        write_to_file(target, contents='first', conflicts='append')
+        write_to_file(target, contents='second', conflicts='append')
+
+        assert target.read_text() == 'original'
+        assert (tmp_path / f'{stem}_1{extension}').read_text() == 'first'
+        assert (tmp_path / f'{stem}_2{extension}').read_text() == 'second'
 
     def test_build_file(self, writable_file, tmp_bids, caplog):
         # Simple write out
