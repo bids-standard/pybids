@@ -265,12 +265,11 @@ def write_to_file(
                 return
             path.unlink()
         elif conflicts == 'append':
+            suffixes = ''.join(path.suffixes)
+            stem = path.name.removesuffix(suffixes)
             i = 1
             while i < sys.maxsize:
-                suffixes = ''.join(path.suffixes)
-                appended_filename = path.with_name(
-                    path.name.rstrip(suffixes) + '_%d' % i + suffixes  # noqa: UP031
-                )
+                appended_filename = path.with_name(f'{stem}_{i}{suffixes}')
                 if not appended_filename.exists() and not appended_filename.is_symlink():
                     path = appended_filename
                     break
