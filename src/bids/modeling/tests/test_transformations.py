@@ -85,6 +85,12 @@ def test_convolve(collection):
     )
 
 
+def test_single_output_name_for_multiple_variables(collection):
+    transform.Scale(collection, ['RT', 'gain'], output='scaled')
+
+    assert {'scaled_RT', 'scaled_gain'}.issubset(collection.variables)
+
+
 def test_convolve_oversampling(collection):
     # Prepare a dense version of RT
     transform.ToDense(collection, ['RT'], output=['rt_dense'])

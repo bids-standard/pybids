@@ -317,7 +317,7 @@ class Transformation(metaclass=ABCMeta):  # noqa: D101
                     if n_vars == n_output or not self._loopable:
                         _output = self.output[i]
                     elif n_output == 1:
-                        _output = str(self.output) + '_' + col.name
+                        _output = self.output[0] + '_' + col.name
                     else:
                         msg = (
                             'Number of output variable names in provided '
