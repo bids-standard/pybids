@@ -657,3 +657,21 @@ def test_Lag():
     d_rot_x = coll['d_rot_x'].values.values
     assert np.isclose(d_rot_x[-1, 0], 0.0)
     assert np.allclose(d_rot_x[:-1, 0], 1.0)
+
+
+def test_transformer_manager_registered_handler(collection):
+    calls = []
+
+    def scale(coll, cols, **kwargs):
+        calls.append((cols, kwargs))
+        transform.Copy(coll, cols, output='registered')
+
+    tm = transform.TransformerManager()
+    tm.register('Scale', scale)
+    coll = tm.transform(collection, [{'name': 'Scale', 'input': ['RT'], 'demean': False}])
+
+    # The registered handler runs in place of the default Scale
+    assert calls == [(['RT'], {'demean': False})]
+    assert 'registered' in coll.variables
+    assert np.array_equal(coll['RT'].values, collection['RT'].values)
+    assert [h.transformation_name for h in tm.history_] == [None, 'Scale']
