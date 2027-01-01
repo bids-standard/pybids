@@ -1288,6 +1288,26 @@ def test_intended_for(temporary_dataset, intent):
     assert layout.get_IntendedFor(subject='01')
 
 
+@pytest.mark.parametrize(
+    ('intent', 'n_fieldmaps'),
+    [
+        ('func/sub-01_task-mixedgamblestask_run-01_bold.nii.gz', 1),
+        ('bids::sub-01/func/sub-01_task-mixedgamblestask_run-01_bold.nii.gz', 1),
+        (['bids::sub-01/func/sub-01_task-mixedgamblestask_run-02_bold.nii.gz'], 0),
+        ('bids:mydataset:sub-01/func/sub-01_task-mixedgamblestask_run-01_bold.nii.gz', 0),
+    ],
+)
+def test_get_fieldmap_intended_for(temporary_dataset, intent, n_fieldmaps):
+    fmap_dir = temporary_dataset / 'sub-01' / 'fmap'
+    fmap_dir.mkdir()
+    (fmap_dir / 'sub-01_fieldmap.nii.gz').touch()
+    (fmap_dir / 'sub-01_fieldmap.json').write_text(json.dumps({'IntendedFor': intent}))
+
+    layout = BIDSLayout(temporary_dataset)
+    bold = temporary_dataset / 'sub-01/func/sub-01_task-mixedgamblestask_run-01_bold.nii.gz'
+    assert len(layout.get_fieldmap(bold, return_list=True)) == n_fieldmaps
+
+
 def test_get_return_type_dir_with_schema_datatype(layout_7t_trt):
     """Test return_type='dir' with schema config for datatype entity (covers line 463)."""
     # Create a schema-based layout
