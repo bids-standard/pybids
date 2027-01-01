@@ -53,6 +53,21 @@ class RemovedOption(Sentinel):
     pass
 
 
+def _get_local_targets(intended_for):
+    """Return the IntendedFor targets in this dataset, with local separators.
+
+    BIDS URIs lose their prefix, and those of other datasets are left out.
+
+    Examples
+    --------
+    >>> _get_local_targets(['bids::sub-01/func/a.nii.gz', 'bids:other:b.nii.gz', 'func/c.nii.gz'])
+    ['sub-01/func/a.nii.gz', 'func/c.nii.gz']
+
+    """
+    targets = (target.removeprefix('bids::') for target in listify(intended_for))
+    return [str(Path(target)) for target in targets if not target.startswith('bids:')]
+
+
 class BIDSLayout:
     """Layout class representing an entire BIDS dataset.
 
@@ -1289,10 +1304,8 @@ class BIDSLayout:
         for file in files:
             metadata = self.get_metadata(file.path)
             if metadata and 'IntendedFor' in metadata.keys():
-                intended_for = listify(metadata['IntendedFor'])
-                # path uses local os separators while _suff read from json likely uses author's os separators, so we  # noqa: E501
-                # convert _suff to use local separators.
-                if any([path.endswith(str(Path(_suff))) for _suff in intended_for]):  # noqa: C419
+                intended_for = _get_local_targets(metadata['IntendedFor'])
+                if any(path.endswith(target) for target in intended_for):
                     cur_fieldmap = {}
                     if file.entities['suffix'] == 'phasediff':
                         cur_fieldmap = {
