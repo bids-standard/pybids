@@ -526,20 +526,20 @@ class TransformerManager:
                     )
                 func = getattr(self.default, name)
 
-                # Apply the transformation
-                func(collection, cols, **kwargs)
+            # Apply the transformation
+            func(collection, cols, **kwargs)
 
-                # Take snapshot of collection after transformation
-                if self.keep_history:
-                    self.history_.append(
-                        TransformationOutput(
-                            index=ix + 1,
-                            output=collection.clone(),
-                            transformation_name=name,
-                            transformation_kwargs=kwargs,
-                            input_cols=cols,
-                            level=collection.level,
-                        )
+            # Take snapshot of collection after transformation
+            if self.keep_history:
+                self.history_.append(
+                    TransformationOutput(
+                        index=ix + 1,
+                        output=collection.clone(),
+                        transformation_name=name,
+                        transformation_kwargs=kwargs,
+                        input_cols=cols,
+                        level=collection.level,
                     )
+                )
 
         return collection
